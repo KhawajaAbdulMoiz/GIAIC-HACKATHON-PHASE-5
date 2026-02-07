@@ -1,0 +1,11 @@
+{
+  "topic": "reminders",
+  "partitions": 3,
+  "replicationFactor": 1,
+  "configs": {
+    "retention.ms": "604800000",
+    "segment.bytes": "1073741824",
+    "retention.bytes": "-1",
+    "cleanup.policy": "delete"
+  }
+}

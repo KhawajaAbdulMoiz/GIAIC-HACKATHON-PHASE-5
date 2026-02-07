@@ -1,0 +1,624 @@
+openapi: 3.0.1
+info:
+  title: Todo Chatbot API
+  description: API for the Cloud-Native Todo Chatbot application with advanced features
+  version: 1.0.0
+servers:
+  - url: https://api.todo-chatbot.com/v1
+    description: Production server
+  - url: https://staging-api.todo-chatbot.com/v1
+    description: Staging server
+paths:
+  /tasks:
+    get:
+      summary: Get all tasks for the authenticated user
+      description: Retrieve a list of tasks with optional filtering, sorting, and pagination
+      parameters:
+        - name: status
+          in: query
+          description: Filter tasks by status
+          required: false
+          schema:
+            type: string
+            enum: [pending, in_progress, completed, cancelled]
+        - name: priority
+          in: query
+          description: Filter tasks by priority
+          required: false
+          schema:
+            type: string
+            enum: [low, medium, high, urgent]
+        - name: tag
+          in: query
+          description: Filter tasks by tag name
+          required: false
+          schema:
+            type: string
+        - name: due_after
+          in: query
+          description: Filter tasks with due date after this date
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: due_before
+          in: query
+          description: Filter tasks with due date before this date
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: search
+          in: query
+          description: Search tasks by title or description
+          required: false
+          schema:
+            type: string
+        - name: sort_by
+          in: query
+          description: Field to sort by
+          required: false
+          schema:
+            type: string
+            enum: [created_at, due_date, priority]
+        - name: order
+          in: query
+          description: Sort order
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Successful response with list of tasks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+        - bearerAuth: []
+    post:
+      summary: Create a new task
+      description: Create a new task with optional recurrence rules and reminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+        - bearerAuth: []
+  /tasks/{taskId}:
+    get:
+      summary: Get a specific task
+      description: Retrieve details of a specific task by ID
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: ID of the task to retrieve
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response with task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+    put:
+      summary: Update a task
+      description: Update an existing task by ID
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: ID of the task to update
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+    delete:
+      summary: Delete a task
+      description: Delete an existing task by ID
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: ID of the task to delete
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Task deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+  /tasks/{taskId}/complete:
+    post:
+      summary: Mark a task as completed
+      description: Mark a task as completed and trigger any recurrence logic
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: ID of the task to mark as completed
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task marked as completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+  /tags:
+    get:
+      summary: Get all tags for the authenticated user
+      description: Retrieve a list of tags created by the user
+      responses:
+        '200':
+          description: Successful response with list of tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+        - bearerAuth: []
+    post:
+      summary: Create a new tag
+      description: Create a new tag for organizing tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagRequest'
+      responses:
+        '201':
+          description: Tag created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+        - bearerAuth: []
+  /users/profile:
+    get:
+      summary: Get user profile
+      description: Retrieve the authenticated user's profile information
+      responses:
+        '200':
+          description: Successful response with user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+        - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - status
+        - priority
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the task
+        user_id:
+          type: string
+          format: uuid
+          description: ID of the user who owns the task
+        title:
+          type: string
+          maxLength: 255
+          description: Title of the task
+        description:
+          type: string
+          description: Detailed description of the task
+        status:
+          type: string
+          enum: [pending, in_progress, completed, cancelled]
+          description: Current status of the task
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+          description: Priority level of the task
+        due_date:
+          type: string
+          format: date-time
+          description: Date when the task is due
+        reminder_time:
+          type: string
+          format: date-time
+          description: Time when the user wants to be reminded
+        created_at:
+          type: string
+          format: date-time
+          description: When the task was created
+        updated_at:
+          type: string
+          format: date-time
+          description: When the task was last updated
+        completed_at:
+          type: string
+          format: date-time
+          description: When the task was completed (if applicable)
+        recurrence_rule:
+          $ref: '#/components/schemas/RecurrenceRule'
+        parent_task_id:
+          type: string
+          format: uuid
+          description: ID of the parent task for recurring tasks
+        next_occurrence_id:
+          type: string
+          format: uuid
+          description: ID of the next occurrence of a recurring task
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+    
+    RecurrenceRule:
+      type: object
+      required:
+        - frequency
+        - interval
+      properties:
+        frequency:
+          type: string
+          enum: [daily, weekly, monthly, yearly]
+          description: How often the task recurs
+        interval:
+          type: integer
+          minimum: 1
+          description: Interval multiplier for the frequency
+        days_of_week:
+          type: array
+          items:
+            type: string
+            enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+          description: Days of the week for weekly recurrences
+        day_of_month:
+          type: integer
+          minimum: 1
+          maximum: 31
+          description: Day of the month for monthly recurrences
+        end_condition:
+          $ref: '#/components/schemas/EndCondition'
+    
+    EndCondition:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [after_occurrences, on_date, never]
+          description: How the recurrence should end
+        count:
+          type: integer
+          minimum: 1
+          description: Number of occurrences (for after_occurrences)
+        date:
+          type: string
+          format: date
+          description: End date (for on_date)
+    
+    Tag:
+      type: object
+      required:
+        - id
+        - user_id
+        - name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the tag
+        user_id:
+          type: string
+          format: uuid
+          description: ID of the user who owns the tag
+        name:
+          type: string
+          maxLength: 50
+          description: Name of the tag
+        color:
+          type: string
+          pattern: "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+          description: Hex color code for the tag
+        created_at:
+          type: string
+          format: date-time
+          description: When the tag was created
+    
+    UserProfile:
+      type: object
+      required:
+        - id
+        - email
+        - username
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the user
+        email:
+          type: string
+          format: email
+          description: User's email address
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: User's chosen username
+        created_at:
+          type: string
+          format: date-time
+          description: When the user account was created
+        updated_at:
+          type: string
+          format: date-time
+          description: When the user account was last updated
+        preferences:
+          type: object
+          description: User preferences including timezone, notification settings
+          properties:
+            timezone:
+              type: string
+              description: User's timezone
+            notification_settings:
+              type: object
+              description: User's notification preferences
+              properties:
+                email_notifications:
+                  type: boolean
+                push_notifications:
+                  type: boolean
+                sms_notifications:
+                  type: boolean
+    
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          description: Title of the task
+        description:
+          type: string
+          description: Detailed description of the task
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+          default: medium
+          description: Priority level of the task
+        due_date:
+          type: string
+          format: date-time
+          description: Date when the task is due
+        reminder_time:
+          type: string
+          format: date-time
+          description: Time when the user wants to be reminded
+        recurrence_rule:
+          $ref: '#/components/schemas/RecurrenceRule'
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: IDs of tags to associate with the task
+    
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          description: Updated title of the task
+        description:
+          type: string
+          description: Updated description of the task
+        status:
+          type: string
+          enum: [pending, in_progress, completed, cancelled]
+          description: Updated status of the task
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+          description: Updated priority level of the task
+        due_date:
+          type: string
+          format: date-time
+          description: Updated due date
+        reminder_time:
+          type: string
+          format: date-time
+          description: Updated reminder time
+        recurrence_rule:
+          $ref: '#/components/schemas/RecurrenceRule'
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Updated list of tag IDs to associate with the task
+    
+    CreateTagRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 50
+          description: Name of the tag
+        color:
+          type: string
+          pattern: "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"
+          description: Hex color code for the tag
+    
+    Pagination:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - total_pages
+      properties:
+        page:
+          type: integer
+          description: Current page number
+        limit:
+          type: integer
+          description: Number of items per page
+        total:
+          type: integer
+          description: Total number of items
+        total_pages:
+          type: integer
+          description: Total number of pages
+    
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error details
+  
+  responses:
+    Unauthorized:
+      description: Unauthorized - Invalid or missing authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    BadRequest:
+      description: Bad Request - Invalid request parameters or body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Not Found - The requested resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

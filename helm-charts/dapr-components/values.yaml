@@ -1,0 +1,21 @@
+# Default values for dapr-components.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+global:
+  environment: development
+
+pubsub:
+  enabled: true
+  type: pubsub.kafka
+  brokers: "kafka:9092"
+  consumerGroup: "todo-chatbot-consumer"
+
+statestore:
+  enabled: true
+  type: state.redis
+  redisHost: "redis-master:6379"
+
+secretstore:
+  enabled: true
+  type: secretstores.kubernetes
